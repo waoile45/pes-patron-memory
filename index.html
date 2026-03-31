@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🐾 Pes Patron Memory 🐾</title>
+<meta name="description" content="Містична гра на пам'ять тільки для тебе">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐶</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky: #e8f4fd;
+    --sky-deep: #d0e8f7;
+    --blue-ua: #0057b7;
+    --blue-soft: #4a9eda;
+    --blue-pale: #a8d4f0;
+    --yellow-ua: #ffd700;
+    --yellow-soft: #ffe566;
+    --yellow-warm: #fff3b0;
+    --cream: #fef9ef;
+    --pink-nose: #f5a0b8;
+    --brown-paw: #8B6914;
+    --text-dark: #2c3e50;
+    --text-muted: #7a8fa0;
+    --card-bg: #ffffff;
+    --success: #6ecf7a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--sky);
+    font-family: 'Quicksand', sans-serif;
+    color: var(--text-dark);
+    position: relative;
+  }
+
+  /* ── Cute background with soft clouds ── */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background:
+      radial-gradient(ellipse 300px 100px at 15% 20%, rgba(255,255,255,0.7) 0%, transparent 100%),
+      radial-gradient(ellipse 250px 80px at 70% 12%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(ellipse 200px 70px at 45% 35%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(ellipse 350px 90px at 85% 30%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      linear-gradient(180deg, var(--sky) 0%, var(--sky-deep) 50%, var(--yellow-warm) 100%);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ── Floating particles ── */
+  .particles {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .particle {
+    position: absolute;
+    opacity: 0.4;
+    animation: floatUp linear infinite;
+  }
+
+  @keyframes floatUp {
+    0%   { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+    10%  { opacity: 0.4; }
+    90%  { opacity: 0.4; }
+    100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+  }
+
+  /* ── Layout ── */
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    margin-bottom: 1.2rem;
+  }
+
+  .header h1 {
+    font-family: 'Pacifico', cursive;
+    font-size: 2.2rem;
+    color: var(--blue-ua);
+    text-shadow: 2px 2px 0 var(--yellow-soft);
+    line-height: 1.4;
+  }
+
+  .header p {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 400;
+    margin-top: 0.3rem;
+  }
+
+  /* ── Info bar ── */
+  .info-bar {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 1.2rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    background: rgba(255,255,255,0.6);
+    padding: 0.5rem 1.2rem;
+    border-radius: 50px;
+    backdrop-filter: blur(4px);
+  }
+
+  .info-bar span {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .info-bar .num {
+    color: var(--blue-ua);
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+
+  /* ── Grid ── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    width: 100%;
+  }
+
+  /* ── Card ── */
+  .card {
+    aspect-ratio: 3 / 4;
+    perspective: 600px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .card-inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 16px;
+  }
+
+  .card.flipped .card-inner,
+  .card.matched .card-inner {
+    transform: rotateY(180deg);
+  }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── Card Back — cute paw pattern ── */
+  .card-back {
+    background: linear-gradient(135deg, var(--blue-ua), var(--blue-soft));
+    border: 3px solid var(--yellow-ua);
+    overflow: hidden;
+    z-index: 2;
+    box-shadow: 0 4px 12px rgba(0,87,183,0.15);
+  }
+
+  .card-back-pattern {
+    position: absolute;
+    inset: 0;
+    opacity: 0.12;
+    background-image:
+      radial-gradient(circle 6px at 25% 25%, white 100%, transparent 100%),
+      radial-gradient(circle 4px at 18% 18%, white 100%, transparent 100%),
+      radial-gradient(circle 4px at 32% 18%, white 100%, transparent 100%),
+      radial-gradient(circle 4px at 18% 32%, white 100%, transparent 100%),
+      radial-gradient(circle 4px at 32% 32%, white 100%, transparent 100%),
+      radial-gradient(circle 6px at 75% 75%, white 100%, transparent 100%),
+      radial-gradient(circle 4px at 68% 68%, white 100%, transparent 100%),
+      radial-gradient(circle 4px at 82% 68%, white 100%, transparent 100%),
+      radial-gradient(circle 4px at 68% 82%, white 100%, transparent 100%),
+      radial-gradient(circle 4px at 82% 82%, white 100%, transparent 100%);
+  }
+
+  .card-back-icon {
+    position: relative;
+    z-index: 2;
+    font-size: 1.8rem;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
+    animation: wiggle 2s ease-in-out infinite;
+  }
+
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(-8deg); }
+    50%      { transform: rotate(8deg); }
+  }
+
+  /* ── Card Front ── */
+  .card-front {
+    transform: rotateY(180deg);
+    background: var(--card-bg);
+    border: 3px solid var(--blue-pale);
+    font-size: 2.2rem;
+    z-index: 1;
+    box-shadow: 0 4px 12px rgba(0,87,183,0.1);
+  }
+
+  .card.matched .card-front {
+    border-color: var(--success);
+    box-shadow: 0 0 16px rgba(110,207,122,0.3), inset 0 0 12px rgba(110,207,122,0.08);
+    background: linear-gradient(145deg, #f0fdf0, #ffffff);
+  }
+
+  /* ── Card hover ── */
+  .card:not(.flipped):not(.matched):hover .card-inner {
+    transform: rotateY(6deg) scale(1.03);
+  }
+
+  .card:not(.flipped):not(.matched):hover .card-back {
+    box-shadow: 0 6px 20px rgba(0,87,183,0.25);
+  }
+
+  /* ── Progress dots ── */
+  .progress {
+    display: flex;
+    gap: 8px;
+    margin-top: 1.3rem;
+    justify-content: center;
+  }
+
+  .progress-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(0,87,183,0.15);
+    border: 2px solid rgba(0,87,183,0.25);
+    transition: all 0.4s ease;
+  }
+
+  .progress-dot.filled {
+    background: var(--yellow-ua);
+    border-color: var(--yellow-ua);
+    box-shadow: 0 0 8px rgba(255,215,0,0.5);
+    transform: scale(1.1);
+  }
+
+  /* ── Overlay base ── */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+    padding: 1rem;
+  }
+
+  .overlay.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .overlay-bg {
+    position: absolute;
+    inset: 0;
+    background: rgba(232,244,253,0.88);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  /* ── Compliment popup ── */
+  .compliment-box {
+    position: relative;
+    z-index: 2;
+    max-width: 400px;
+    width: 100%;
+    padding: 2.2rem 1.8rem;
+    text-align: center;
+    background: white;
+    border: 3px solid var(--yellow-ua);
+    border-radius: 24px;
+    box-shadow:
+      0 8px 40px rgba(0,87,183,0.12),
+      0 2px 8px rgba(0,0,0,0.06);
+    transform: scale(0.85) translateY(16px);
+    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .overlay.visible .compliment-box {
+    transform: scale(1) translateY(0);
+  }
+
+  .compliment-emoji {
+    font-size: 3rem;
+    display: block;
+    margin-bottom: 0.8rem;
+    animation: bounce 1.5s ease-in-out infinite;
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-8px); }
+  }
+
+  .compliment-text {
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 600;
+    font-size: 1.1rem;
+    line-height: 1.6;
+    color: var(--text-dark);
+    margin-bottom: 1.4rem;
+  }
+
+  .btn-cute {
+    background: linear-gradient(135deg, var(--blue-ua), var(--blue-soft));
+    border: none;
+    color: white;
+    padding: 0.7rem 2rem;
+    border-radius: 50px;
+    font-family: 'Quicksand', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 12px rgba(0,87,183,0.2);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn-cute:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 20px rgba(0,87,183,0.3);
+  }
+
+  /* ── Final screen ── */
+  #finalScreen {
+    z-index: 200;
+  }
+
+  #finalScreen .overlay-bg {
+    background: rgba(232,244,253,0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .final-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 1rem;
+  }
+
+  .final-title {
+    font-family: 'Pacifico', cursive;
+    font-size: 2rem;
+    color: var(--blue-ua);
+    text-shadow: 2px 2px 0 var(--yellow-soft);
+    margin-bottom: 0.6rem;
+  }
+
+  .final-sub {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    margin-bottom: 0.4rem;
+    font-weight: 600;
+  }
+
+  .final-dog {
+    font-size: 4rem;
+    margin: 1rem 0;
+    animation: wiggle 1.5s ease-in-out infinite;
+  }
+
+  .btn-outline-cute {
+    background: white;
+    border: 3px solid var(--blue-ua);
+    color: var(--blue-ua);
+    padding: 0.7rem 2.2rem;
+    border-radius: 50px;
+    font-family: 'Quicksand', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(0,87,183,0.1);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn-outline-cute:hover {
+    background: var(--blue-ua);
+    color: white;
+    box-shadow: 0 6px 20px rgba(0,87,183,0.25);
+  }
+
+  /* ── Match flash ── */
+  @keyframes matchFlash {
+    0%   { box-shadow: 0 0 0 rgba(110,207,122,0); }
+    50%  { box-shadow: 0 0 25px rgba(110,207,122,0.4); }
+    100% { box-shadow: 0 0 12px rgba(110,207,122,0.2); }
+  }
+
+  .card.matched .card-inner {
+    animation: matchFlash 0.6s ease-out;
+  }
+
+  /* ── Sunflower decoration ── */
+  .sunflower-left, .sunflower-right {
+    position: fixed;
+    bottom: -10px;
+    font-size: 3rem;
+    opacity: 0.2;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .sunflower-left { left: 10px; transform: rotate(-15deg); }
+  .sunflower-right { right: 10px; transform: rotate(15deg); }
+
+  /* ── Mobile ── */
+  @media (max-width: 420px) {
+    .container { padding: 1rem 0.6rem 1.5rem; }
+    .grid { gap: 7px; }
+    .header h1 { font-size: 1.7rem; }
+    .header p { font-size: 0.8rem; }
+    .card-back-icon { font-size: 1.4rem; }
+    .card-front { font-size: 1.7rem; }
+    .compliment-text { font-size: 1rem; }
+    .compliment-box { padding: 1.8rem 1.3rem; }
+    .final-title { font-size: 1.6rem; }
+    .sunflower-left, .sunflower-right { font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Floating particles -->
+<div class="particles" id="particles"></div>
+
+<!-- Sunflower decorations -->
+<div class="sunflower-left">🌻</div>
+<div class="sunflower-right">🌻</div>
+
+<!-- Compliment overlay -->
+<div class="overlay" id="complimentOverlay">
+  <div class="overlay-bg"></div>
+  <div class="compliment-box">
+    <span class="compliment-emoji" id="complimentEmoji"></span>
+    <p class="compliment-text" id="complimentText"></p>
+    <button class="btn-cute" id="continueBtn">🐾 Далі 🐾</button>
+  </div>
+</div>
+
+<!-- Final screen -->
+<div class="overlay" id="finalScreen">
+  <div class="overlay-bg"></div>
+  <div class="final-content">
+    <div class="final-title">Браво, ти все знайшла!</div>
+    <p class="final-sub">Тепер ти знаєш, що я про тебе думаю 💛💙</p>
+    <div class="final-dog">🐶</div>
+    <button class="btn-outline-cute" id="replayBtn">🐾 Грати знову</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="header">
+    <h1>🐾 Pes Patron Memory 🐾</h1>
+    <p>Знайди пари, щоб відкрити приховані повідомлення</p>
+  </div>
+
+  <div class="info-bar">
+    <span>🃏 Пари : <span class="num" id="pairsFound">0</span>/8</span>
+    <span>👁 Ходи : <span class="num" id="moves">0</span></span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="progress" id="progress"></div>
+</div>
+
+<script>
+const PAIRS = [
+  { emoji: '🐕', compliment: "Ти як такса: маленька на зріст, але величезна за характером" },
+  { emoji: '💙', compliment: "В тобі сила українки і шарм парижанки — ідеальний комбо" },
+  { emoji: '🐱', compliment: "Навіть коти б тебе полюбили, а вони ж нікого не люблять" },
+  { emoji: '🚽', compliment: "У Києві є музей туалетів, але тобі не потрібен музей, щоб перетворити кожен похід у подію" },
+  { emoji: '🌻', compliment: "Ти як український соняшник: неможливо не повернути голову в твій бік" },
+  { emoji: '🐶', compliment: "Пес Патрон розміновує поля, а ти розміновуєш мій поганий настрій — той самий рівень національного героя" },
+  { emoji: '🥐', compliment: "Ти мій улюблений борщ у країні круасанів" },
+  { emoji: '🐾', compliment: "Твій акцент і твоє обличчя такси, коли ти втомлена — найчарівніша річ у цій країні" },
+];
+
+const PARTICLE_EMOJIS = ['💛','💙','🐾','🌻','🐶','🐱','✨','🐕','🥐','🌼'];
+
+let cards = [];
+let flippedCards = [];
+let matchedPairs = 0;
+let moves = 0;
+let lockBoard = false;
+
+// ── Particles ──
+function createParticles() {
+  const el = document.getElementById('particles');
+  el.innerHTML = '';
+  for (let i = 0; i < 16; i++) {
+    const p = document.createElement('span');
+    p.classList.add('particle');
+    p.textContent = PARTICLE_EMOJIS[Math.floor(Math.random() * PARTICLE_EMOJIS.length)];
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (14 + Math.random() * 16) + 's';
+    p.style.animationDelay = (Math.random() * 12) + 's';
+    p.style.fontSize = (0.8 + Math.random() * 0.8) + 'rem';
+    el.appendChild(p);
+  }
+}
+
+// ── Shuffle ──
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ── Init ──
+function initGame() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  matchedPairs = 0;
+  moves = 0;
+  flippedCards = [];
+  lockBoard = false;
+  document.getElementById('pairsFound').textContent = '0';
+  document.getElementById('moves').textContent = '0';
+
+  cards = [];
+  PAIRS.forEach((pair, idx) => {
+    cards.push({ ...pair, id: idx });
+    cards.push({ ...pair, id: idx });
+  });
+  shuffle(cards);
+
+  cards.forEach((card, i) => {
+    const el = document.createElement('div');
+    el.classList.add('card');
+    el.dataset.index = i;
+    el.dataset.pairId = card.id;
+    el.innerHTML = `
+      <div class="card-inner">
+        <div class="card-face card-back">
+          <div class="card-back-pattern"></div>
+          <span class="card-back-icon">🐶</span>
+        </div>
+        <div class="card-face card-front">${card.emoji}</div>
+      </div>
+    `;
+    el.addEventListener('click', () => flipCard(el, card));
+    grid.appendChild(el);
+  });
+
+  // Progress dots
+  const prog = document.getElementById('progress');
+  prog.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const dot = document.createElement('div');
+    dot.classList.add('progress-dot');
+    prog.appendChild(dot);
+  }
+}
+
+// ── Flip ──
+function flipCard(el, card) {
+  if (lockBoard) return;
+  if (el.classList.contains('flipped') || el.classList.contains('matched')) return;
+  if (flippedCards.length >= 2) return;
+
+  el.classList.add('flipped');
+  flippedCards.push({ el, card });
+
+  if (flippedCards.length === 2) {
+    moves++;
+    document.getElementById('moves').textContent = moves;
+    checkMatch();
+  }
+}
+
+// ── Match check ──
+function checkMatch() {
+  const [a, b] = flippedCards;
+  if (a.card.id === b.card.id) {
+    a.el.classList.add('matched');
+    b.el.classList.add('matched');
+    matchedPairs++;
+    document.getElementById('pairsFound').textContent = matchedPairs;
+
+    const dots = document.querySelectorAll('.progress-dot');
+    dots[matchedPairs - 1].classList.add('filled');
+
+    flippedCards = [];
+    lockBoard = true;
+    setTimeout(() => showCompliment(a.card), 450);
+  } else {
+    lockBoard = true;
+    setTimeout(() => {
+      a.el.classList.remove('flipped');
+      b.el.classList.remove('flipped');
+      flippedCards = [];
+      lockBoard = false;
+    }, 850);
+  }
+}
+
+// ── Compliment ──
+function showCompliment(card) {
+  document.getElementById('complimentEmoji').textContent = card.emoji;
+  document.getElementById('complimentText').textContent = card.compliment;
+  document.getElementById('complimentOverlay').classList.add('visible');
+}
+
+function hideCompliment() {
+  document.getElementById('complimentOverlay').classList.remove('visible');
+  lockBoard = false;
+  if (matchedPairs === 8) {
+    setTimeout(() => {
+      document.getElementById('finalScreen').classList.add('visible');
+    }, 500);
+  }
+}
+
+function restartGame() {
+  document.getElementById('finalScreen').classList.remove('visible');
+  initGame();
+}
+
+// ── Event listeners ──
+document.getElementById('continueBtn').addEventListener('click', hideCompliment);
+document.getElementById('replayBtn').addEventListener('click', restartGame);
+
+// ── Go! ──
+createParticles();
+initGame();
+</script>
+</body>
+</html>
